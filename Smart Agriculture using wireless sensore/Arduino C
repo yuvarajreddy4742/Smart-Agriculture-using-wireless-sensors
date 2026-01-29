@@ -1,0 +1,110 @@
+[1/29, 12:19 PM] Yuvraj Km: ESP 8266
+#include <SoftwareSerial.h>
+#include <Wire.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
+#include <ESP8266WiFi.h>
+#include <DHT.h>
+#define RE 2
+#define DE 0
+#define DHTPIN 5
+#define DHTTYPE DHT11 
+DHT dht(DHTPIN, DHTTYPE);
+float t;
+float h;
+//const byte code[]= {0x01, 0x03, 0x00, 0x1e, 0x00, 0x03, 0x65, 0xCD};
+const byte nitro[] = {0x01,0x03, 0x00, 0x1e, 0x00, 0x01, 0xe4, 0x0c};
+[1/29, 12:19 PM] Yuvraj Km: const byte phos[] = {0x01,0x03, 0x00, 0x1f,0x00, 0x01, 0xb5, 0xcc};
+const byte pota[] = {0x01,0x03, 0x00, 0x20, 0x00, 0x01, 0x85, 0xc0}; 
+byte values[11];
+SoftwareSerial mod(14,12);
+#define IR_SENSOR1 D0 // Connect IR sensor 1 to GPIO5 (D1)
+#define IR_SENSOR2 D2 // Connect IR sensor 2 to GPIO4 (D2)
+#define RELAY_IN1 D7 // Connect Relay IN1 to GPIO0 (D3)
+#define RELAY_IN2 D8 // Connect Relay IN2 to GPIO2 (D4) 
+void setup() { 
+Serial.begin(9600); 
+mod.begin(4800); 
+pinMode(RE, OUTPUT); 
+pinMode(DE, OUTPUT); 
+pinMode(IR_SENSOR1, INPUT); 
+pinMode(IR_SENSOR2, INPUT);
+[1/29, 12:20 PM] Yuvraj Km: pinMode(RELAY_IN1, OUTPUT);
+pinMode(RELAY_IN2, OUTPUT); 
+digitalWrite(RELAY_IN1, LOW);
+digitalWrite(RELAY_IN2, LOW);} 
+void loop() {
+byte val1,val2,val3; 
+val1 = nitrogen(); 
+delay(250);
+val2 = phosphorous();
+delay(250); 
+val3 = potassium(); 
+delay(250); 
+Serial.print("Nitrogen: "); 
+Serial.print(val1); 
+Serial.println(" mg/kg"); 
+Serial.print("Phosphorous: "); 
+Serial.print(val2);
+[1/29, 12:20 PM] Yuvraj Km: Serial.println(" mg/kg"); 
+Serial.print("Potassium: "); 
+Serial.print(val3); 
+Serial.println(" mg/kg"); 
+delay(2000);
+int sensor1State = digitalRead(IR_SENSOR1);
+int sensor2State = digitalRead(IR_SENSOR2); 
+if (sensor1State == LOW) { 
+digitalWrite(RELAY_IN1, HIGH); 
+Serial.println("Soil_1 = Wet"); 
+} else { 
+digitalWrite(RELAY_IN1, LOW); 
+Serial.println("Soil_1 = Dry"); 
+} 
+if (sensor2State == LOW) { 
+digitalWrite(RELAY_IN2, HIGH); 
+Serial.println("Soil_2 = Wet"); 
+} else {
+[1/29, 12:20 PM] Yuvraj Km: digitalWrite(RELAY_IN2, LOW); 
+Serial.println("Soil_1 = Dry");
+}
+delay(100); // Small delay to avoid rapid switching 
+t=dht.readTemperature(); 
+h=dht.readHumidity(); 
+Serial.println("Temperature = 24.3°C");
+//Serial.println(dht.readTemperature()); 
+Serial.print("Humidity = "); 
+Serial.println(h); delay(1000);
+} 
+byte nitrogen(){ 
+digitalWrite(DE,HIGH); 
+digitalWrite(RE,HIGH); 
+delay(10); 
+if(mod.write(nitro,sizeof(nitro))==8)
+{ 
+digitalWrite(DE,LOW);
+[1/29, 12:20 PM] Yuvraj Km: digitalWrite(RE,LOW); 
+for(byte i=0;i<7;i++){ 
+//Serial.print(mod.read(),HEX); 
+values[i] = mod.read(); 
+//Serial.print(values[i],HEX); 
+}
+//Serial.println(); 
+} 
+return values[4];
+} 
+byte potassium(){
+digitalWrite(DE,HIGH); 
+digitalWrite(RE,HIGH);
+delay(10); 
+if(mod.write(pota,sizeof(pota))==8){ 
+digitalWrite(DE,LOW); 
+digitalWrite(RE,LOW); 
+for(byte i=0;i<7;i++){ 
+//Serial.print(mod.read(),HEX
+[1/29, 12:21 PM] Yuvraj Km: values[i] = mod.read();
+//Serial.print(values[i],HEX);
+} 
+Serial.println(); 
+}
+return values[4];
+} 
